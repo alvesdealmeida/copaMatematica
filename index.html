@@ -1,0 +1,345 @@
+﻿<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Copa Matemática Pro: Versão Final 🏆</title>
+    <style>
+        :root {
+            --pitch: #2e7d32; --gold: #fbc02d; --sky: #03a9f4;
+            --red: #ff4757; --white: #ffffff;
+        }
+        body {
+            font-family: 'Arial Black', sans-serif; background: var(--sky);
+            margin: 0; display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; overflow: hidden;
+        }
+
+        /* --- MENU COM FUNDO ANIMADO --- */
+        #start-screen {
+            position: fixed; inset: 0; 
+            background: linear-gradient(to bottom, #1a237e 0%, #2e7d32 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 2000; color: white; text-align: center;
+        }
+
+        .stadium-bg {
+            position: absolute; inset: 0; z-index: -1; overflow: hidden;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        /* Animação da Torcida no Fundo */
+        @keyframes crowdVibe {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .crowd-bg {
+            width: 100%; height: 40%; background: #111; 
+            display: flex; flex-wrap: wrap; justify-content: center; opacity: 0.6;
+            padding-top: 20px; gap: 5px; animation: crowdVibe 0.5s infinite;
+        }
+
+        .pitch-bg {
+            width: 120%; height: 60%; background: var(--pitch);
+            border: 10px solid rgba(255,255,255,0.3); border-radius: 50% 50% 0 0;
+            position: relative; transform: translateY(-20px);
+            background-image: repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.05) 40px, rgba(0,0,0,0.05) 80px);
+        }
+
+        /* Animação dos Jogadores (Aquecimento) */
+        @keyframes playerWarmup {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(1.1) translateY(-3px); }
+        }
+        .players-row {
+            position: absolute; top: 45%; display: flex; gap: 15px; font-size: 2.5rem;
+        }
+        .players-row span { display: inline-block; animation: playerWarmup 0.8s infinite ease-in-out; }
+        .team-left { left: 15%; }
+        .team-right { right: 15%; }
+        .players-row span:nth-child(2n) { animation-delay: 0.2s; }
+        .players-row span:nth-child(3n) { animation-delay: 0.4s; }
+
+        /* Estilo do Crédito (Desenvolvido por) */
+        .dev-credit {
+            margin-top: 30px;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+            font-family: Arial, sans-serif;
+            z-index: 2001;
+        }
+        .dev-credit b { color: var(--gold); }
+
+        .btn-diff { padding: 15px 25px; border: 4px solid white; border-radius: 15px; cursor: pointer; color: #000; font-family: 'Arial Black'; margin: 10px; min-width: 150px; position: relative; z-index: 10; }
+        .locked { background: #444 !important; color: #888 !important; cursor: not-allowed; border-color: #222; }
+        .active-diff { border-color: var(--gold) !important; transform: scale(1.1); box-shadow: 0 0 20px var(--gold); }
+
+        /* --- HUD --- */
+        #hud {
+            display: flex; justify-content: space-around; align-items: center;
+            width: 100%; background: #000; color: white; padding: 10px; border-bottom: 4px solid var(--gold);
+        }
+        .stat { text-align: center; font-size: 0.9rem; }
+        .val { display: block; font-size: 1.4rem; color: var(--gold); }
+
+        /* --- CAMPO DE JOGO --- */
+        .pitch {
+            width: 95%; max-width: 950px; height: 380px; background: var(--pitch);
+            border: 6px solid var(--white); border-radius: 25px; position: relative; overflow: hidden;
+        }
+        .crowd-item { position: absolute; font-size: 24px; z-index: 10; pointer-events: none; }
+        @keyframes driftRight { 0% { left: -15%; } 100% { left: 115%; } }
+        @keyframes driftLeft { 0% { left: 115%; } 100% { left: -15%; } }
+        @keyframes shake { 0% { transform: translate(2px,0); } 100% { transform: translate(-2px,0); } }
+        .crying { animation: shake 0.1s infinite !important; }
+
+        .game-ui { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: 10px; z-index: 100; flex-wrap: wrap; }
+        .group { display: flex; align-items: center; gap: 5px; background: rgba(0,0,0,0.85); padding: 10px; border-radius: 12px; border: 2px solid var(--gold); }
+        .balls { background: white; border-radius: 6px; padding: 4px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; min-width: 35px; }
+        .op-symbol { color: white; font-size: 32px; font-weight: bold; margin: 0 5px; }
+
+        .controls { background: white; padding: 15px; border-radius: 20px; border: 4px solid #333; margin-top: 10px; display: flex; gap: 10px; align-items: center; }
+        input { width: 90px; height: 45px; font-size: 28px; text-align: center; border: 3px solid #333; border-radius: 8px; }
+        .btn-go { background: var(--red); color: white; padding: 12px 30px; border: none; border-radius: 50px; font-family: 'Arial Black'; cursor: pointer; }
+
+        #msg { position: fixed; top: 35%; font-size: 4rem; color: white; text-shadow: 4px 4px #000; pointer-events: none; transition: 0.3s; transform: scale(0); z-index: 500; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div id="start-screen">
+    <div class="stadium-bg">
+        <div class="crowd-bg">
+            🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏
+            🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏🙌👏
+        </div>
+        <div class="pitch-bg"></div>
+        <div class="players-row team-left">
+            <span>🏃‍♂️</span><span>🏃‍♂️</span><span>🏃‍♂️</span><span>🏃‍♂️</span><span>🏃‍♂️</span>
+        </div>
+        <div class="players-row team-right">
+            <span>🏃‍♀️</span><span>🏃‍♀️</span><span>🏃‍♀️</span><span>🏃‍♀️</span><span>🏃‍♀️</span>
+        </div>
+    </div>
+
+    <h1 style="color: var(--gold); font-size: 2.5rem; margin-bottom: 5px; text-shadow: 3px 3px #000;">🏆 COPA MATEMÁTICA</h1>
+    <p id="menu-msg" style="background: rgba(0,0,0,0.6); padding: 5px 15px; border-radius: 10px;">Vença 3 desafios para liberar o próximo nível!</p>
+    
+    <div style="margin: 20px 0; z-index: 2001;">
+        <button id="btn-f" class="btn-diff active-diff" style="background:#42f554" onclick="selectDiff('f', this)">CALOURO</button>
+        <button id="btn-m" class="btn-diff locked" onclick="selectDiff('m', this)">PRO 🔒</button>
+        <button id="btn-d" class="btn-diff locked" onclick="selectDiff('d', this)">ELITE 🔒</button>
+    </div>
+
+    <button style="background:var(--pitch); color:white; padding:15px 40px; font-size:1.2rem; border-radius:50px; cursor:pointer; border: 4px solid var(--gold); z-index: 2001;" onclick="startGame()">ENTRAR EM CAMPO ⚽</button>
+
+    <!-- O LOCAL ONDE COLOCAR DESENVOLVIDO POR: -->
+    <div class="dev-credit">
+        Desenvolvido por: <b>Sebastião Alves de Almeida</b>
+    </div>
+</div>
+
+<div id="hud">
+    <div class="stat">TEMPO<br><span id="timer" class="val">25</span></div>
+    <div class="stat">GOLS<br><span id="gls" class="val">0/3</span></div>
+    <div class="stat">PREMIAÇÃO<br><span id="medals" class="val">🏟️</span></div>
+    <div class="stat">EXP<br><span id="exp" class="val">0</span></div>
+</div>
+
+<div class="pitch" id="field">
+    <div id="crowd-layer"></div>
+    <div class="game-ui" id="math-box"></div>
+</div>
+
+<div class="controls">
+    <input type="number" id="ans" placeholder="?">
+    <button class="btn-go" onclick="checkAnswer()">CHUTAR! ⚽</button>
+</div>
+
+<div id="msg"></div>
+
+<script>
+    let exp=0, goals=0, diff='f', answer=0, timeLeft=25, timerInterval;
+    let unlocked = { f: true, m: false, d: false };
+    let audioCtx;
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+
+    function playSfx(f, type, d, v=0.1, slide=0) {
+        if(!audioCtx) return;
+        const osc = audioCtx.createOscillator(); 
+        const g = audioCtx.createGain();
+        osc.type = type; 
+        osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+        if(slide) osc.frequency.linearRampToValueAtTime(slide, audioCtx.currentTime + d);
+        g.gain.setValueAtTime(v, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + d);
+    }
+
+    function somAlegria() { playSfx(440, 'sine', 0.2, 0.1, 880); setTimeout(()=>playSfx(554, 'sine', 0.2, 0.1, 1108), 150); }
+    function somTristeza() { playSfx(200, 'sawtooth', 0.8, 0.1, 40); }
+    function somPremio() { playSfx(880, 'square', 0.1, 0.05); setTimeout(()=>playSfx(1760, 'square', 0.3, 0.05), 100); }
+
+    function selectDiff(mode, btn) {
+        initAudio();
+        if(!unlocked[mode]) { somTristeza(); return; }
+        diff = mode;
+        document.querySelectorAll('.btn-diff').forEach(b => b.classList.remove('active-diff'));
+        btn.classList.add('active-diff');
+    }
+
+    function startGame() {
+        initAudio();
+        document.getElementById('start-screen').style.display = 'none';
+        goals = 0; 
+        updateHUD(); 
+        spawnCrowd(); 
+        nextRound();
+    }
+
+    function spawnCrowd() {
+        const layer = document.getElementById('crowd-layer'); 
+        layer.innerHTML = '';
+        const items = ['⚽🏃‍♂️', '⚽🏃‍♀️', '🏃‍♂️', '🏃‍♀️', '⚽'];
+        for(let i=0; i<30; i++) {
+            const item = document.createElement('div'); 
+            item.className = 'crowd-item';
+            item.innerText = items[Math.floor(Math.random() * items.length)];
+            const dir = Math.random() > 0.5 ? 'right' : 'left';
+            const anim = dir === 'right' ? 'driftRight' : 'driftLeft';
+            item.style.top = (Math.random() * 85) + "%";
+            item.style.animation = `${anim} ${(Math.random() * 4 + 3)}s linear infinite ${Math.random() * 5}s`;
+            layer.appendChild(item);
+        }
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timeLeft = diff === 'f' ? 25 : (diff === 'm' ? 20 : 15);
+        document.getElementById('timer').innerText = timeLeft;
+        timerInterval = setInterval(() => {
+            timeLeft--; 
+            document.getElementById('timer').innerText = timeLeft;
+            if(timeLeft <= 0) { 
+                clearInterval(timerInterval); 
+                punirErro("FIM DO TEMPO! 🟥"); 
+            }
+        }, 1000);
+    }
+
+    function nextRound() {
+        const box = document.getElementById('math-box'); 
+        box.innerHTML = '';
+        let n1, n2, n3, n4;
+        
+        if(diff === 'f') {
+            n1 = Math.floor(Math.random()*12)+10; n2 = Math.floor(Math.random()*9)+5;
+            let op = Math.random() > 0.5 ? '+' : '-';
+            answer = op === '+' ? n1 + n2 : n1 - n2;
+            box.innerHTML = `<div class="group"><div id="q1" class="balls"></div></div><div class="op-symbol">${op}</div><div class="group"><div id="q2" class="balls"></div></div>`;
+            fill('q1', n1); fill('q2', n2);
+        } else if(diff === 'm') {
+            n1 = Math.floor(Math.random()*15)+5; n2 = Math.floor(Math.random()*5)+2; n3 = Math.floor(Math.random()*4)+2;
+            answer = n1 + (n2 * n3);
+            box.innerHTML = `<div class="group"><div id="q1" class="balls"></div></div><div class="op-symbol">+ (</div><div class="group"><div id="q2" class="balls"></div></div><div class="op-symbol">×</div><div class="group"><div id="q3" class="balls"></div></div><div class="op-symbol">)</div>`;
+            fill('q1', n1); fill('q2', n2); fill('q3', n3);
+        } else {
+            n1 = Math.floor(Math.random()*5)+2; n2 = Math.floor(Math.random()*4)+1; n3 = Math.floor(Math.random()*6)+6; n4 = Math.floor(Math.random()*5)+1;
+            answer = (n1 + n2) * (n3 - n4);
+            box.innerHTML = `<div class="op-symbol">(</div><div class="group"><div id="q1" class="balls"></div></div><div class="op-symbol">+</div><div class="group"><div id="q2" class="balls"></div></div><div class="op-symbol">) × (</div><div class="group"><div id="q3" class="balls"></div></div><div class="op-symbol">-</div><div class="group"><div id="q4" class="balls"></div></div><div class="op-symbol">)</div>`;
+            fill('q1', n1); fill('q2', n2); fill('q3', n3); fill('q4', n4);
+        }
+        document.getElementById('ans').value = ''; 
+        document.getElementById('ans').focus(); 
+        startTimer();
+    }
+
+    function fill(id, c) {
+        const el = document.getElementById(id);
+        if(!el) return;
+        for(let i=0; i<c; i++) el.innerHTML += '<span style="font-size:12px">⚽</span>';
+    }
+
+    function checkAnswer() {
+        const userAns = parseInt(document.getElementById('ans').value);
+        if(isNaN(userAns)) return;
+        clearInterval(timerInterval);
+        if(userAns === answer) {
+            goals++; 
+            exp += (diff === 'f' ? 30 : (diff === 'm' ? 50 : 80));
+            somAlegria(); 
+            pop("GOOOOL!", "var(--gold)");
+            if(goals >= 3) setTimeout(vencerPartida, 1200); 
+            else setTimeout(nextRound, 1200);
+        } else {
+            punirErro("ERROU! 🟥");
+        }
+        updateHUD();
+    }
+
+    function punirErro(txt) {
+        somTristeza();
+        exp = Math.max(0, exp - 15);
+        pop(txt, "#ff1744"); 
+        document.querySelectorAll('.crowd-item').forEach(p => { 
+            p.innerText = '😭'; 
+            p.classList.add('crying'); 
+        });
+        setTimeout(() => { 
+            spawnCrowd(); 
+            nextRound(); 
+        }, 1500);
+    }
+
+    function vencerPartida() {
+        somAlegria();
+        somPremio();
+        if(diff === 'f') unlocked.m = true; 
+        else if(diff === 'm') unlocked.d = true;
+        
+        document.getElementById('start-screen').style.display = 'flex';
+        document.getElementById('menu-msg').innerHTML = "<span style='color:#00e676'>SENSACIONAL! PRÓXIMO NÍVEL LIBERADO! 🏆</span>";
+        updateMenuButtons();
+    }
+
+    function updateMenuButtons() {
+        document.querySelectorAll('.btn-diff').forEach(b => {
+            const m = b.id.split('-')[1];
+            if(unlocked[m]) {
+                b.classList.remove('locked');
+                b.innerText = m === 'f' ? 'CALOURO' : (m === 'm' ? 'PRO' : 'ELITE');
+                if(m === 'm') b.style.background = "#f5a442";
+                if(m === 'd') b.style.background = "#f54242";
+            }
+        });
+    }
+
+    function updateHUD() {
+        document.getElementById('gls').innerText = goals + "/3";
+        document.getElementById('exp').innerText = exp;
+        const medalsEl = document.getElementById('medals');
+        const oldM = medalsEl.innerText;
+        let m = "🏟️";
+        if(exp >= 100) m += "🥉"; if(exp >= 300) m += "🥈"; if(exp >= 600) m += "🏆";
+        if(oldM !== m) { medalsEl.innerText = m; somPremio(); }
+    }
+
+    function pop(txt, c) {
+        const m = document.getElementById('msg');
+        m.innerText = txt; 
+        m.style.color = c;
+        m.style.transform = "scale(1)";
+        setTimeout(() => m.style.transform = "scale(0)", 1000);
+    }
+</script>
+</body>
+</html>
